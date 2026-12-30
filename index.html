@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Auditoría de devoluciones Makro</title>
+<style>
+:root{--bg:#f4f6f9;--panel:#fff;--fg:#1c2330;--mut:#667085;--line:#e1e5ec;--acc:#1f4e8c;--accfg:#fff;--ok:#1a7f4b;--warn:#b7791f;--bad:#c0392b;--okbg:#e6f4ec;--warnbg:#fdf3dc;--badbg:#fbe7e4;--font:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#12161d;--panel:#1b212b;--fg:#e8ecf3;--mut:#9aa6b8;--line:#2c3544;--acc:#6ea8ff;--accfg:#0e1520;--ok:#4cc38a;--warn:#f0b35a;--bad:#ff7b6b;--okbg:#17302a;--warnbg:#33290f;--badbg:#3a1d1a}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 var(--font)}
+.wrap{max-width:1120px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-left))}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between;margin-bottom:12px}
+h1{font-size:24px;margin:0;font-weight:600;letter-spacing:-.01em}h2{font-size:16px;margin:0 0 8px;font-weight:600}h3{font-size:14px;margin:12px 0 6px}
+.sub{color:var(--mut);font-size:12px}
+nav{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin-bottom:16px}
+nav button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;font:inherit;color:var(--mut);cursor:pointer}
+nav button[aria-selected=true]{color:var(--fg);border-bottom-color:var(--acc);font-weight:600}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:14px;min-width:0}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+.tile .lbl{font-size:12px;color:var(--mut)}.tile .val{font-size:28px;font-weight:500;line-height:1.15;font-variant-numeric:tabular-nums}
+.bad{color:var(--bad)}.ok{color:var(--ok)}.warn{color:var(--warn)}
+label{display:block;font-size:12px;color:var(--mut);margin:8px 0 3px}
+input,select,textarea{width:100%;font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:7px 9px}
+textarea{min-height:76px;resize:vertical}
+button.b{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:6px;padding:7px 12px;cursor:pointer}
+button.b.p{background:var(--acc);color:var(--accfg);border-color:var(--acc);font-weight:600}
+button.b.s{padding:4px 9px;font-size:12px}button.b:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,nav button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.cols{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{color:var(--mut);font-weight:500;font-size:12px;white-space:nowrap}
+.n{text-align:right;white-space:nowrap}
+.pill{display:inline-block;border-radius:10px;padding:1px 9px;font-size:12px;font-weight:600;white-space:nowrap}
+.pill.ok{background:var(--okbg);color:var(--ok)}.pill.warn{background:var(--warnbg);color:var(--warn)}.pill.bad{background:var(--badbg);color:var(--bad)}.pill.mut{background:var(--bg);color:var(--mut);border:1px solid var(--line)}
+.alert{border-left:4px solid var(--warn);padding:8px 12px;margin:8px 0;background:var(--bg);border-radius:0 6px 6px 0}.alert.hi{border-left-color:var(--bad)}
+.alert b{font-weight:600}.chk{display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px solid var(--line)}.chk .opts{margin-left:auto;display:flex;gap:4px;flex-shrink:0}
+.chk label{margin:0;color:var(--fg);font-size:14px;flex:1}.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{border:0;background:var(--panel);color:var(--mut);padding:4px 9px;cursor:pointer;font:inherit;font-size:12px}.seg button[aria-pressed=true]{background:var(--acc);color:var(--accfg)}
+.seg button.no[aria-pressed=true]{background:var(--bad);color:#fff}.seg button.na[aria-pressed=true]{background:var(--mut);color:#fff}
+.msg{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px;font-size:13px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:8px;display:none;z-index:9}
+[hidden]{display:none!important}
+@media print{nav,header .row,.noprint,button{display:none!important}body{background:#fff;color:#000}.card{border:0}}
+</style></head><body><div class="wrap">
+<header><div><h1>Auditoría de devoluciones · Makro</h1><div class="sub">Centro 46 Delivery Barcelona · ID DEV 53 y 54 · Salvesen Logística, Prat de Llobregat</div></div>
+<div class="row"><label class="sub" style="margin:0">Semana analizada <select id="sem" style="width:auto"></select></label></div></header>
+<nav role="tablist" id="tabs"></nav>
+
+<section id="v-panel"></section>
+<section id="v-nueva" hidden></section>
+<section id="v-lista" hidden></section>
+<section id="v-resumen" hidden></section>
+<section id="v-datos" hidden></section>
+<div class="toast" id="toast" role="status"></div>
+</div>
+<script>
+const SEED={"rows":[],"vol":[]};
+/* ---------- utilidades ---------- */
+const $=s=>document.querySelector(s), esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf=(n,d=0)=>n==null||isNaN(n)?'—':Number(n).toLocaleString('es-ES',{minimumFractionDigits:d,maximumFractionDigits:d,useGrouping:'always'});
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){toast('No se pudo guardar en este navegador. Exporta a CSV.');return false}}};
+let toastT;function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>e.style.display='none',2600)}
+function isoWeek(d){const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const day=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-day);const y=t.getUTCFullYear();const w=Math.ceil(((t-Date.UTC(y,0,1))/864e5+1)/7);return y+'-S'+String(w).padStart(2,'0')}
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function parseCSV(t){t=t.replace(/^\uFEFF/,'');const first=t.split(/\r?\n/)[0]||'';const sep=(first.split(';').length>first.split(',').length)?';':(first.includes('\t')?'\t':',');const out=[];let r=[],c='',q=false;
+ for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}else if(ch==='"')q=true;else if(ch===sep){r.push(c);c=''}else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;r.push(c);out.push(r);r=[];c=''}else c+=ch}
+ if(c!==''||r.length){r.push(c);out.push(r)}return out.filter(x=>x.some(v=>v!==''))}
+const csvOut=(rows)=>'\uFEFF'+rows.map(r=>r.map(v=>{v=v==null?'':String(v);return /[;"\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(';')).join('\r\n');
+function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:type||'text/csv;charset=utf-8'}));a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+async function copy(t){try{await navigator.clipboard.writeText(t);toast('Copiado')}catch(e){const x=document.createElement('textarea');x.value=t;document.body.append(x);x.select();try{document.execCommand('copy');toast('Copiado')}catch(_){toast('Selecciona el texto y cópialo a mano')}x.remove()}}
+
+/* ---------- datos ---------- */
+const MAPH={'Semana_ISO':'Semana','Nº Pedido Original':'Pedido','Usuario_PRP':'Usuario','Descripción_Subsys':'Descripcion','CIRCUITO':'Circuito','Turno_PRP':'Turno','Dia_Semana':'Dia','Ubicación_Pasillo':'Pasillo','Es_Peso_Kg':'Peso_Kg','Unidades_Dev_Abs':'Unidades_Dev','Descripción':'Descripcion','Nombre cliente':'Cliente'};
+let rows=store.get('dev_rows',SEED.rows), vol=store.get('dev_vol',SEED.vol), audits=store.get('dev_audits',[]), cfg=store.get('dev_cfg',{auditor:'',url:''});
+const volOf=w=>vol.find(v=>v.Semana===w);
+let weeks=[],W0='',W1='';
+function setWeeks(keep){weeks=[...new Set(rows.map(r=>r.Semana).filter(Boolean))].sort();const s=$('#sem');s.innerHTML=weeks.slice().reverse().map(w=>`<option>${esc(w)}</option>`).join('');s.value=keep&&weeks.includes(keep)?keep:weeks[weeks.length-1];pickW()}
+function pickW(){W0=$('#sem').value;const i=weeks.indexOf(W0);W1=weeks[i-1]||''}
+const of=w=>rows.filter(r=>r.Semana===w);
+function st(w){const r=of(w),v=volOf(w);const n=r.length,ts=r.filter(x=>x.Tipo_Soporte==='Total Soporte').length,f=r.filter(x=>x.Tipo_Soporte==='Faltante Picking').length;return{n,ts,f,v,tasa:v&&v.Lineas?100*n/v.Lineas:null}}
+const DIMS=[{k:'Usuario',l:'Usuario de picking',f:r=>r.Usuario,tipo:'operario'},{k:'Muelle',l:'Muelle',f:r=>r.Muelle?'Muelle '+r.Muelle:'',raw:r=>r.Muelle,tipo:'muelle'},{k:'Subsys',l:'Subsys',f:r=>r.Subsys?r.Subsys+' '+(r.Descripcion||''):'',raw:r=>r.Subsys,tipo:'subsys'},{k:'Pasillo',l:'Pasillo',f:r=>r.Pasillo,tipo:'ubicacion'},{k:'CirPic',l:'CirPic',f:r=>r.CirPic,tipo:'ubicacion'},{k:'Turno',l:'Turno',f:r=>r.Turno,tipo:'operario'}];
+function alerts(){const A=of(W0),B=W1?of(W1):[],out=[];const tot=A.length||1;
+ DIMS.forEach(d=>{const m=new Map();A.forEach(r=>{const k=d.f(r);if(!k)return;const o=m.get(k)||{k,n:0,ts:0,f:0,prev:0,raw:d.raw?d.raw(r):k};o.n++;if(r.Tipo_Soporte==='Total Soporte')o.ts++;if(r.Tipo_Soporte==='Faltante Picking')o.f++;m.set(k,o)});
+  B.forEach(r=>{const k=d.f(r);if(k&&m.has(k))m.get(k).prev++});
+  [...m.values()].forEach(o=>{const share=o.n/tot,pts=o.n?o.ts/o.n:0,delta=o.n-o.prev;let score=0,why=[];
+   const minN=d.k==='Turno'?999999:(d.k==='Subsys'?4:6);if(o.n<minN)return;
+   if(share>=.07){score+=2;why.push(`${Math.round(share*100)}% de las devoluciones de la semana`)}
+   if(delta>=4){score+=2;why.push(`${sg(delta)} frente a ${W1||'la semana anterior'}`)}
+   if(pts>=.65&&o.n>=5){score+=1;why.push(`${Math.round(pts*100)}% son Total Soporte`)}
+   if(o.n>=(d.k==='Usuario'?15:12))score+=1;
+   if(score>=2)out.push({d,o,score:score+o.n/100,why,pts})})});
+ return out.sort((a,b)=>b.score-a.score).slice(0,10)}
+const sg=n=>(n>0?'+':n<0?'−':'')+Math.abs(n);
+function action(a){const {d,pts}=a,tsHigh=pts>=.65;
+ switch(d.k){case'Usuario':return 'Auditar al operario (OPP): '+(tsHigh?'revisar cierre y drop-off de soportes completos y confirmación de etiqueta.':'revisar la regla «primero físico, luego informático», el SHORT y el FULL.');
+  case'Muelle':return tsHigh?'Revisar carga y expedición en este muelle: conteo de soportes frente a albarán y lectura de etiquetas antes de cargar.':'Revisar separación por cliente y rutas del muelle.';
+  case'Subsys':return 'Revisar maestro del artículo: unidades por bulto, peso variable, EAN y descripción; revisar ubicación y reposición.';
+  case'Pasillo':case'CirPic':return tsHigh?'Casi todo son soportes completos: no parece un error de ubicación. Revisar el camino del soporte desde esta zona hasta el muelle y la carga (soportes que no se cargan o se pierden).':'Revisar ubicaciones: stock físico frente a sistema, artículos parecidos contiguos, señalización y altura.';
+  default:return 'Revisar plantilla y carga de trabajo del turno.'}}
+
+/* ---------- tabs ---------- */
+const TABS=[['panel','Panel de la semana'],['nueva','Nueva auditoría'],['lista','Auditorías y acciones'],['resumen','Resumen acumulado'],['datos','Datos y envío']];
+let cur='panel',draft=null;
+function tabs(){$('#tabs').innerHTML=TABS.map(([k,l])=>`<button role="tab" aria-selected="${k===cur}" data-t="${k}">${l}${k==='lista'?` (${audits.filter(a=>a.estado!=='Cerrada').length} abiertas)`:''}</button>`).join('');$('#tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>go(b.dataset.t))}
+function go(t){cur=t;TABS.forEach(([k])=>$('#v-'+k).hidden=k!==t);tabs();({panel:panel,nueva:nueva,lista:lista,resumen:resumen,datos:datos})[t]();scrollTo(0,0)}
+
+/* ---------- panel ---------- */
+function panel(){if(!weeks.length){$('#v-panel').innerHTML='<div class="card"><h2>Todavía no hay datos cargados</h2><p>Carga el CSV de la hoja Datos del informe y el de volumen en la pestaña «Datos y envío». Los datos se quedan solo en este navegador.</p><button class="b p" id="gd">Ir a Datos y envío</button></div>';$('#gd').onclick=()=>go('datos');return}const A=st(W0),B=W1?st(W1):null,al=alerts(),d=(a,b)=>b==null?'':`<span class="${a-b>0?'bad':a-b<0?'ok':''}">${sg(a-b)}</span> vs ${W1}`;
+ const open=audits.filter(a=>a.estado!=='Cerrada'),late=open.filter(a=>a.limite&&a.limite<today());
+ $('#v-panel').innerHTML=`<div class="grid">
+ <div class="card tile"><div class="lbl">Devoluciones ${esc(W0)}</div><div class="val">${A.n}</div><div class="sub">${B?d(A.n,B.n):'Sin semana previa'}</div></div>
+ <div class="card tile"><div class="lbl">Total Soporte</div><div class="val">${A.n?Math.round(100*A.ts/A.n):0}%</div><div class="sub">${A.ts} de ${A.n}. Faltante picking ${A.f}</div></div>
+ <div class="card tile"><div class="lbl">Tasa de error (líneas)</div><div class="val">${A.tasa==null?'—':nf(A.tasa,2)+'%'}</div><div class="sub">${A.v?nf(A.v.Lineas)+' líneas enviadas':'Falta el volumen de la semana'}${B&&B.tasa!=null&&A.tasa!=null?`. Semana anterior ${nf(B.tasa,2)}%`:''}</div></div>
+ <div class="card tile"><div class="lbl">Acciones abiertas</div><div class="val ${late.length?'bad':''}">${open.length}</div><div class="sub">${late.length?late.length+' fuera de plazo':'Ninguna fuera de plazo'}</div></div></div>
+ <div class="card"><h2>Qué auditar esta semana</h2><div class="sub">Candidatos que concentran devoluciones, suben frente a la semana anterior o devuelven soportes enteros. Pulsa «Auditar» para abrir la ficha ya rellenada.</div>
+ ${al.length?al.map((a,i)=>{const done=audits.find(x=>x.semana===W0&&x.valor===a.o.k);return `<div class="alert ${a.score>=5?'hi':''}"><div class="row"><b>${esc(a.d.l)}: ${esc(a.o.k)}</b><span class="pill mut">${a.o.n} devoluciones</span>${done?'<span class="pill ok">Ya auditado</span>':''}<span style="margin-left:auto"><button class="b s p" data-a="${i}">Auditar</button></span></div><div class="sub">${esc(a.why.join(' · '))}</div><div>${esc(action(a))}</div></div>`}).join(''):'<p class="sub">No hay alertas con los criterios actuales para esta semana.</p>'}</div>
+ <div class="card"><h2>Mensaje de relevo y briefing</h2><div class="msg" id="relevo">${esc(relevo(A,B,al,open))}</div><div class="row noprint" style="margin-top:8px"><button class="b" id="cprel">Copiar mensaje</button></div></div>`;
+ document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const a=al[+b.dataset.a];draft=draftFrom(a);go('nueva')});
+ $('#cprel').onclick=()=>copy($('#relevo').textContent)}
+function relevo(A,B,al,open){let t=`Devoluciones Makro · centro 46 Barcelona · ${W0}\n${A.n} devoluciones${B?` (${sg(A.n-B.n)} vs ${W1})`:''}, ${A.n?Math.round(100*A.ts/A.n):0}% Total Soporte.`;
+ if(A.tasa!=null)t+=` Tasa de error ${nf(A.tasa,2)}% sobre ${nf(A.v.Lineas)} líneas enviadas.`;
+ if(al.length){t+='\n\nA auditar:';al.slice(0,5).forEach(a=>t+=`\n- ${a.d.l}: ${a.o.k} (${a.o.n} devol.)`)}
+ if(open.length){t+='\n\nAcciones abiertas:';open.slice(0,6).forEach(a=>t+=`\n- ${a.valor||a.tipo}: ${a.accion||'sin acción definida'}${a.responsable?' ('+a.responsable+')':''}${a.limite?' · '+a.limite:''}`)}return t}
+
+/* ---------- nueva auditoría ---------- */
+const TIPOS={operario:{l:'Operario de picking (OPP)',items:['Coloca el producto en el soporte y después confirma la cantidad en pantalla','Comprueba código y descripción del artículo antes de confirmar','Gestiona correctamente las incidencias SHORT y FULL','Cierra el soporte con todas sus líneas antes del drop-off','Respeta un soporte por cliente y no mezcla pedidos','Usa el circuito y la zona asignados']},
+ muelle:{l:'Muelle y expedición',items:['Los soportes del muelle coinciden con el albarán o la hoja de carga','Se leen las etiquetas antes de cargar en el camión','Los soportes están cerrados y precintados','Los clientes y rutas no se mezclan en el muelle','Se registran los soportes que no se cargan','El conductor revisa y firma la carga']},
+ subsys:{l:'Artículo (subsys)',items:['Unidades por bulto del maestro correctas','Peso variable configurado y pesado correctamente','Código EAN y etiqueta correctos','La descripción permite distinguirlo de otros artículos parecidos','Stock físico igual al del sistema','Ubicación y altura accesibles']},
+ ubicacion:{l:'Ubicación y pasillo',items:['Stock físico igual al del sistema en las ubicaciones revisadas','Artículos parecidos no están contiguos','Señalización y etiquetas legibles','Altura y acceso adecuados para el picking','No hay mercancía mal ubicada ni hueco sin reponer','Reposición hecha antes del picking']}};
+const FASES=['Inicial','Supervisado','Validación','Periódica'];
+function draftFrom(a){const d=a.d,tipo=d.tipo;return{id:'',fecha:today(),semana:W0,tipo,foco:d.k,valor:a.o.raw||a.o.k,etiqueta:a.o.k,turno:'',auditor:cfg.auditor,fase:'Inicial',items:TIPOS[tipo].items.map(t=>({t,v:null})),resultado:'',hallazgos:'',accion:action(a),responsable:'',limite:'',estado:'Abierta',n:a.o.n}}
+function blank(){return{id:'',fecha:today(),semana:W0,tipo:'operario',foco:'Usuario',valor:'',etiqueta:'',turno:'',auditor:cfg.auditor,fase:'Inicial',items:TIPOS.operario.items.map(t=>({t,v:null})),resultado:'',hallazgos:'',accion:'',responsable:'',limite:'',estado:'Abierta'}}
+function nueva(){if(!draft)draft=blank();const D=draft,f=(id,l,v,t='text',x='')=>`<div><label for="${id}">${l}</label><input id="${id}" type="${t}" value="${esc(v)}" ${x}></div>`;
+ const vals={Usuario:[...new Set(rows.map(r=>r.Usuario))],Muelle:[...new Set(rows.map(r=>r.Muelle))],Subsys:[...new Set(rows.map(r=>r.Subsys))],Pasillo:[...new Set(rows.map(r=>r.Pasillo))],CirPic:[...new Set(rows.map(r=>r.CirPic))],Turno:['TM','TT','TN']};
+ $('#v-nueva').innerHTML=`<div class="card"><h2>${D.id?'Editar auditoría':'Nueva auditoría'}</h2>${D.n?`<div class="sub">${D.n} devoluciones de ${esc(D.etiqueta)} en ${esc(D.semana)}</div>`:''}
+ <div class="cols"><div><label for="f_tipo">Tipo de auditoría</label><select id="f_tipo">${Object.entries(TIPOS).map(([k,v])=>`<option value="${k}" ${D.tipo===k?'selected':''}>${v.l}</option>`).join('')}</select></div>
+ <div><label for="f_foco">Se audita por</label><select id="f_foco">${DIMS.map(d=>`<option value="${d.k}" ${D.foco===d.k?'selected':''}>${d.l}</option>`).join('')}</select></div>
+ <div><label for="f_valor">Valor auditado</label><input id="f_valor" list="dl" value="${esc(D.valor)}"><datalist id="dl">${(vals[D.foco]||[]).filter(Boolean).slice(0,300).map(v=>`<option value="${esc(v)}">`).join('')}</datalist></div>
+ ${f('f_fecha','Fecha de la auditoría',D.fecha,'date')}${f('f_auditor','Monitor o auditor',D.auditor)}
+ <div><label for="f_turno">Turno</label><select id="f_turno">${['','TM','TT','TN'].map(t=>`<option ${D.turno===t?'selected':''}>${t}</option>`).join('')}</select></div>
+ <div><label for="f_fase">Fase</label><select id="f_fase">${FASES.map(t=>`<option ${D.fase===t?'selected':''}>${t}</option>`).join('')}</select></div></div>
+ <h3>Puntos revisados</h3><div id="chk">${D.items.map((it,i)=>`<div class="chk"><label>${esc(it.t)}</label><div class="seg" data-i="${i}" role="group" aria-label="${esc(it.t)}"><button type="button" data-v="1" aria-pressed="${it.v===1}">Sí</button><button type="button" class="no" data-v="0" aria-pressed="${it.v===0}">No</button><button type="button" class="na" data-v="n" aria-pressed="${it.v==='n'}">N/A</button></div></div>`).join('')}</div>
+ <h3>Resultado</h3><div class="seg" id="res" role="group" aria-label="Resultado">${[['Correcto','Correcto · sin acción'],['Seguimiento','Con seguimiento'],['Refuerzo','Requiere refuerzo o cambio']].map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${D.resultado===v}">${l}</button>`).join('')}</div>
+ <label for="f_hall">Hallazgos y observaciones</label><textarea id="f_hall">${esc(D.hallazgos)}</textarea>
+ <label for="f_acc">Acción acordada</label><textarea id="f_acc">${esc(D.accion)}</textarea>
+ <div class="cols">${f('f_resp','Responsable de la acción',D.responsable)}${f('f_lim','Fecha límite',D.limite,'date')}<div><label for="f_est">Estado</label><select id="f_est">${['Abierta','En curso','Cerrada'].map(t=>`<option ${D.estado===t?'selected':''}>${t}</option>`).join('')}</select></div></div>
+ <div class="row" style="margin-top:14px"><button class="b p" id="guardar">Guardar auditoría</button><button class="b" id="cancelar">Cancelar</button></div></div>`;
+ const read=()=>{D.tipo=$('#f_tipo').value;D.foco=$('#f_foco').value;D.valor=$('#f_valor').value;D.fecha=$('#f_fecha').value;D.auditor=$('#f_auditor').value;D.turno=$('#f_turno').value;D.fase=$('#f_fase').value;D.hallazgos=$('#f_hall').value;D.accion=$('#f_acc').value;D.responsable=$('#f_resp').value;D.limite=$('#f_lim').value;D.estado=$('#f_est').value};
+ $('#f_tipo').onchange=()=>{read();D.items=TIPOS[D.tipo].items.map(t=>({t,v:null}));nueva()};
+ $('#f_foco').onchange=()=>{read();nueva()};
+ document.querySelectorAll('#chk .seg').forEach(s=>s.querySelectorAll('button').forEach(b=>b.onclick=()=>{read();const it=D.items[+s.dataset.i];it.v=b.dataset.v==='1'?1:b.dataset.v==='0'?0:'n';nueva()}));
+ document.querySelectorAll('#res button').forEach(b=>b.onclick=()=>{read();D.resultado=b.dataset.v;nueva()});
+ $('#cancelar').onclick=()=>{draft=null;go('panel')};
+ $('#guardar').onclick=()=>{read();if(!D.valor.trim()){toast('Indica qué se audita');$('#f_valor').focus();return}if(!D.resultado){toast('Elige un resultado');return}
+  D.semana=D.semana||W0;cfg.auditor=D.auditor;store.set('dev_cfg',cfg);
+  if(D.id){audits=audits.map(a=>a.id===D.id?{...D}:a)}else{D.id=uid();D.creada=new Date().toISOString();audits.unshift({...D})}
+  store.set('dev_audits',audits);draft=null;toast('Auditoría guardada');go('lista')}}
+
+/* ---------- lista ---------- */
+let fil={estado:'',tipo:'',q:''};
+function efecto(a){if(!['Usuario','Muelle','Subsys','Pasillo','CirPic'].includes(a.foco)||!a.valor)return '';const d=DIMS.find(x=>x.k===a.foco);const key=(r)=>String(d.raw?d.raw(r):d.f(r));const cnt=w=>rows.filter(r=>r.Semana===w&&key(r)===String(a.valor)).length;
+ const i=weeks.indexOf(a.semana);if(i<0)return '<span class="sub">Semana sin datos</span>';const nx=weeks[i+1];const a0=cnt(a.semana);return nx?`${a0} → ${cnt(nx)} <span class="sub">(${a.semana} → ${nx})</span>`:`${a0} <span class="sub">(aún sin semana posterior)</span>`}
+function lista(){const L=audits.filter(a=>(!fil.estado||a.estado===fil.estado)&&(!fil.tipo||a.tipo===fil.tipo)&&(!fil.q||JSON.stringify(a).toLowerCase().includes(fil.q.toLowerCase())));
+ const rp=r=>r==='Correcto'?'ok':r==='Seguimiento'?'warn':'bad';
+ $('#v-lista').innerHTML=`<div class="card"><div class="row"><h2 style="margin:0">Auditorías y seguimiento de acciones</h2><span style="margin-left:auto" class="row noprint"><button class="b p" id="n1">Nueva auditoría</button><button class="b" id="ex">Exportar CSV</button></span></div>
+ <div class="cols noprint"><div><label for="q">Buscar</label><input id="q" value="${esc(fil.q)}" placeholder="Operario, muelle, subsys…"></div><div><label for="fe">Estado</label><select id="fe"><option value="">Todos</option>${['Abierta','En curso','Cerrada'].map(x=>`<option ${fil.estado===x?'selected':''}>${x}</option>`).join('')}</select></div><div><label for="ft">Tipo</label><select id="ft"><option value="">Todos</option>${Object.entries(TIPOS).map(([k,v])=>`<option value="${k}" ${fil.tipo===k?'selected':''}>${v.l}</option>`).join('')}</select></div></div>
+ ${L.length?`<div class="scroll" style="margin-top:10px"><table><thead><tr><th>Fecha</th><th>Tipo y foco</th><th>Resultado</th><th>Acción</th><th>Responsable y plazo</th><th>Devoluciones del foco</th><th>Estado</th><th class="noprint"></th></tr></thead><tbody>${L.map(a=>{const late=a.estado!=='Cerrada'&&a.limite&&a.limite<today();const ok=a.items.filter(i=>i.v===1).length,no=a.items.filter(i=>i.v===0).length;return `<tr><td>${esc(a.fecha)}<div class="sub">Analizada: ${esc(a.semana)}</div></td><td><b>${esc(a.etiqueta||a.valor)}</b><div class="sub">${esc(TIPOS[a.tipo].l)} · ${esc(a.foco)}${a.auditor?' · '+esc(a.auditor):''}</div><div class="sub">${ok} bien, ${no} mal</div></td><td><span class="pill ${rp(a.resultado)}">${esc(a.resultado)}</span></td><td>${esc(a.accion||a.hallazgos)}</td><td>${esc(a.responsable)}<div class="${late?'bad':'sub'}">${esc(a.limite)}${late?' · fuera de plazo':''}</div></td><td class="n">${efecto(a)}</td><td><select data-es="${a.id}" aria-label="Estado" style="width:auto">${['Abierta','En curso','Cerrada'].map(x=>`<option ${a.estado===x?'selected':''}>${x}</option>`).join('')}</select></td><td class="noprint"><button class="b s" data-ed="${a.id}">Editar</button> <button class="b s" data-fi="${a.id}">Ficha</button> <button class="b s" data-de="${a.id}">Borrar</button></td></tr>`}).join('')}</tbody></table></div>`:'<p class="sub">Aún no hay auditorías'+(audits.length?' con esos filtros':'. Empieza desde una alerta del panel o con «Nueva auditoría»')+'.</p>'}</div><div id="ficha"></div>`;
+ $('#n1').onclick=()=>{draft=blank();go('nueva')};$('#q').oninput=e=>{fil.q=e.target.value;const p=e.target.selectionStart;lista();const q=$('#q');q.focus();q.setSelectionRange(p,p)};$('#fe').onchange=e=>{fil.estado=e.target.value;lista()};$('#ft').onchange=e=>{fil.tipo=e.target.value;lista()};
+ $('#ex').onclick=()=>exportAud();
+ document.querySelectorAll('[data-es]').forEach(s=>s.onchange=()=>{audits=audits.map(a=>a.id===s.dataset.es?{...a,estado:s.value}:a);store.set('dev_audits',audits);tabs();lista()});
+ document.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{draft=JSON.parse(JSON.stringify(audits.find(a=>a.id===b.dataset.ed)));go('nueva')});
+ document.querySelectorAll('[data-de]').forEach(b=>b.onclick=()=>{if(b.dataset.arm===b.dataset.de){audits=audits.filter(a=>a.id!==b.dataset.de);store.set('dev_audits',audits);tabs();lista()}else{b.dataset.arm=b.dataset.de;b.textContent='¿Seguro?';setTimeout(()=>{b.dataset.arm='';b.textContent='Borrar'},3000)}});
+ document.querySelectorAll('[data-fi]').forEach(b=>b.onclick=()=>{const a=audits.find(x=>x.id===b.dataset.fi);$('#ficha').innerHTML=fichaHTML(a);$('#ficha').scrollIntoView({behavior:'smooth'});$('#cpf').onclick=()=>copy($('#ftxt').textContent);$('#prf').onclick=()=>print()})}
+function fichaTxt(a){return `AUDITORÍA DE DEVOLUCIONES · ${TIPOS[a.tipo].l}\nFecha: ${a.fecha} (${a.semana})${a.turno?' · Turno '+a.turno:''}\nFoco: ${a.foco} ${a.etiqueta||a.valor}\nAuditor: ${a.auditor||'—'} · Fase: ${a.fase}\nResultado: ${a.resultado}\n\nPuntos revisados:\n`+a.items.map(i=>`- ${i.v===1?'[Sí]':i.v===0?'[No]':i.v==='n'?'[N/A]':'[ ]'} ${i.t}`).join('\n')+`\n\nHallazgos: ${a.hallazgos||'—'}\nAcción: ${a.accion||'—'}\nResponsable: ${a.responsable||'—'} · Plazo: ${a.limite||'—'} · Estado: ${a.estado}`}
+function fichaHTML(a){return `<div class="card"><h2>Ficha de auditoría</h2><div class="msg" id="ftxt">${esc(fichaTxt(a))}</div><div class="row noprint" style="margin-top:8px"><button class="b" id="cpf">Copiar texto</button><button class="b" id="prf">Imprimir o guardar PDF</button></div></div>`}
+function exportAud(){const h=['Fecha','Semana','Tipo','Foco','Valor','Turno','Auditor','Fase','Puntos OK','Puntos NO','Resultado','Hallazgos','Acción','Responsable','Plazo','Estado'];
+ download('Auditorias_devoluciones.csv',csvOut([h,...audits.map(a=>[a.fecha,a.semana,TIPOS[a.tipo].l,a.foco,a.etiqueta||a.valor,a.turno,a.auditor,a.fase,a.items.filter(i=>i.v===1).length,a.items.filter(i=>i.v===0).length,a.resultado,a.hallazgos,a.accion,a.responsable,a.limite,a.estado])]))}
+
+/* ---------- resumen ---------- */
+function resumen(){const now=new Date(),wk=isoWeek(now),m=today().slice(0,7),y=today().slice(0,4);const c=(f)=>audits.filter(f).length;
+ const by=(k)=>{const o={};audits.forEach(a=>{const v=k(a);o[v]=(o[v]||0)+1});return Object.entries(o).sort((a,b)=>b[1]-a[1])};
+ const bar=(arr)=>arr.length?arr.map(([k,n])=>`<tr><td>${esc(k)}</td><td class="n">${n}</td><td style="width:50%"><div style="background:var(--acc);height:10px;border-radius:3px;width:${100*n/audits.length}%"></div></td></tr>`).join(''):'<tr><td class="sub">Sin datos</td></tr>';
+ const pend=audits.filter(a=>a.estado!=='Cerrada'),late=pend.filter(a=>a.limite&&a.limite<today());
+ $('#v-resumen').innerHTML=`<div class="grid"><div class="card tile"><div class="lbl">Esta semana (${wk})</div><div class="val">${c(a=>a.semana===wk)}</div></div><div class="card tile"><div class="lbl">Este mes</div><div class="val">${c(a=>a.fecha.slice(0,7)===m)}</div></div><div class="card tile"><div class="lbl">Este año</div><div class="val">${c(a=>a.fecha.slice(0,4)===y)}</div></div><div class="card tile"><div class="lbl">Acciones pendientes</div><div class="val ${late.length?'bad':''}">${pend.length}</div><div class="sub">${late.length} fuera de plazo</div></div></div>
+ <div class="cols"><div class="card"><h2>Por resultado</h2><table><tbody>${bar(by(a=>a.resultado))}</tbody></table></div><div class="card"><h2>Por tipo</h2><table><tbody>${bar(by(a=>TIPOS[a.tipo].l))}</tbody></table></div><div class="card"><h2>Por estado</h2><table><tbody>${bar(by(a=>a.estado))}</tbody></table></div></div>
+ <div class="card"><h2>Reincidentes</h2><div class="sub">Focos auditados más de una vez. Si siguen entre los que más devuelven, la acción no ha funcionado.</div>${(()=>{const o={};audits.forEach(a=>{const k=a.foco+' '+(a.etiqueta||a.valor);o[k]=(o[k]||0)+1});const r=Object.entries(o).filter(x=>x[1]>1).sort((a,b)=>b[1]-a[1]);return r.length?'<table><tbody>'+r.map(([k,n])=>`<tr><td>${esc(k)}</td><td class="n">${n} auditorías</td></tr>`).join('')+'</tbody></table>':'<p class="sub">Ninguno todavía.</p>'})()}</div>`}
+
+/* ---------- datos ---------- */
+function datos(){const sp=cfg.url||'';
+ $('#v-datos').innerHTML=`<div class="card"><h2>Cargar la semana nueva</h2><div class="sub">Datos cargados: ${rows.length} devoluciones de ${weeks[0]||'—'} a ${weeks[weeks.length-1]||'—'}. Volumen: ${vol.length} semanas. Todo se guarda solo en este navegador.</div>
+ <label for="fd">Devoluciones: CSV de la hoja Datos del informe (con cabecera)</label><input id="fd" type="file" accept=".csv,.txt"><div class="sub">Columnas necesarias: Semana_ISO, Nº Pedido Original, Soporte, Tipo_Soporte, Muelle, Usuario_PRP, Subsys, Descripción_Subsys, CIRCUITO, CirPic, Turno_PRP, Dia_Semana, Ubicación_Pasillo, Es_Peso_Kg, Unidades_Dev_Abs, Ruta.</div>
+ <label for="fv">Volumen: CSV con Semana, Pedidos, Lineas, Soportes, Unidades</label><input id="fv" type="file" accept=".csv,.txt">
+ <div class="row" style="margin-top:10px"><label style="margin:0"><input type="radio" name="md" value="rep" checked style="width:auto"> Reemplazar los datos</label><label style="margin:0"><input type="radio" name="md" value="add" style="width:auto"> Añadir y sustituir las semanas que coincidan</label></div></div>
+ <div class="card"><h2>Copia de seguridad</h2><div class="row"><button class="b" id="bk">Descargar copia (auditorías y datos)</button><label class="b" style="margin:0;display:inline-block;cursor:pointer">Restaurar copia<input id="rs" type="file" accept=".json" hidden></label><button class="b" id="exa">Exportar auditorías a CSV</button></div><div class="sub">El navegador puede borrar los datos del sitio. Descarga una copia de vez en cuando.</div></div>
+ <div class="card"><h2>Envío a SharePoint (opcional)</h2><div class="sub">Si tu equipo tiene un flujo de Power Automate con «Al recibir una solicitud HTTP», pega aquí su dirección. El botón envía todas las auditorías como JSON.</div>
+ <label for="url">URL del flujo</label><input id="url" value="${esc(sp)}" placeholder="https://prod-…logic.azure.com/workflows/…"><div class="row" style="margin-top:8px"><button class="b" id="sv">Guardar dirección</button><button class="b p" id="snd">Enviar auditorías</button></div><div class="sub" id="sst"></div></div>
+ <div class="card"><h2>Restablecer</h2><div class="row"><button class="b" id="rst">Volver a los datos incluidos en el archivo</button></div></div>`;
+ const readFile=(f)=>new Promise(r=>{const x=new FileReader();x.onload=()=>r(x.result);x.readAsText(f,'utf-8')});
+ const mode=()=>document.querySelector('[name=md]:checked').value;
+ $('#fd').onchange=async e=>{const f=e.target.files[0];if(!f)return;const t=parseCSV(await readFile(f));if(t.length<2){toast('Archivo vacío');return}
+  const H=t[0].map(h=>MAPH[h.trim()]||h.trim());const need=['Semana','Tipo_Soporte','Muelle','Usuario','Subsys'];const miss=need.filter(n=>!H.includes(n));if(miss.length){toast('Faltan columnas: '+miss.join(', '));return}
+  const nr=t.slice(1).map(r=>{const o={};H.forEach((h,i)=>o[h]=(r[i]||'').trim());if(o.Subsys)o.Subsys=o.Subsys.replace(/\.0$/,'');if(o.Soporte)o.Soporte=o.Soporte.replace(/\.0$/,'');if(o.Pasillo&&!o.Pasillo.includes('-')&&o.Zona)o.Pasillo=o.Zona+'-'+o.Pasillo;return o}).filter(o=>/^\d{4}-S\d{2}$/.test(o.Semana||''));
+  if(!nr.length){toast('No hay filas con semana válida (formato 2026-S51)');return}
+  if(mode()==='add'){const ws=new Set(nr.map(r=>r.Semana));rows=rows.filter(r=>!ws.has(r.Semana)).concat(nr)}else rows=nr;
+  store.set('dev_rows',rows);setWeeks(W0);toast(nr.length+' devoluciones cargadas');datos()};
+ $('#fv').onchange=async e=>{const f=e.target.files[0];if(!f)return;const t=parseCSV(await readFile(f));const H=t[0].map(h=>h.trim());const nv=t.slice(1).map(r=>{const o={};H.forEach((h,i)=>o[h]=(r[i]||'').trim().replace(/\.(?=\d{3}\b)/g,''));return o}).filter(o=>/^\d{4}-S\d{2}$/.test(o.Semana||''));
+  if(!nv.length||!H.includes('Lineas')){toast('Revisa las columnas: Semana, Pedidos, Lineas, Soportes, Unidades');return}
+  if(mode()==='add'){const ws=new Set(nv.map(r=>r.Semana));vol=vol.filter(r=>!ws.has(r.Semana)).concat(nv)}else vol=nv;store.set('dev_vol',vol);toast(nv.length+' semanas de volumen cargadas');datos()};
+ $('#bk').onclick=()=>download('Copia_auditorias_devoluciones.json',JSON.stringify({audits,rows,vol,cfg}),'application/json');
+ $('#rs').onchange=async e=>{try{const o=JSON.parse(await readFile(e.target.files[0]));audits=o.audits||[];rows=o.rows||rows;vol=o.vol||vol;cfg=o.cfg||cfg;store.set('dev_audits',audits);store.set('dev_rows',rows);store.set('dev_vol',vol);store.set('dev_cfg',cfg);setWeeks(W0);toast('Copia restaurada');go('panel')}catch(_){toast('El archivo no es una copia válida')}};
+ $('#exa').onclick=exportAud;
+ $('#sv').onclick=()=>{cfg.url=$('#url').value.trim();store.set('dev_cfg',cfg);toast('Dirección guardada')};
+ $('#snd').onclick=async()=>{const u=$('#url').value.trim();if(!/^https:\/\//.test(u)){toast('Pega primero la URL https del flujo');return}cfg.url=u;store.set('dev_cfg',cfg);$('#sst').textContent='Enviando…';
+  try{const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({origen:'Auditoria devoluciones Makro',enviado:new Date().toISOString(),auditorias:audits})});$('#sst').textContent=r.ok?'Enviado correctamente ('+audits.length+' auditorías).':'El flujo respondió con error '+r.status+'.'}catch(e){$('#sst').textContent='No se pudo conectar. Puede que la red o el navegador bloqueen la petición, o que el flujo no admita llamadas desde un archivo local.'}};
+ $('#rst').onclick=()=>{if($('#rst').dataset.a){rows=SEED.rows;vol=SEED.vol;store.set('dev_rows',rows);store.set('dev_vol',vol);setWeeks();toast('Datos de ejemplo restaurados');datos()}else{$('#rst').dataset.a=1;$('#rst').textContent='Pulsa otra vez para confirmar (no borra las auditorías)';setTimeout(()=>{delete $('#rst').dataset.a;$('#rst').textContent='Volver a los datos incluidos en el archivo'},4000)}}}
+
+$('#sem').onchange=()=>{pickW();go(cur==='nueva'?'panel':cur)};
+setWeeks();go('panel');
+</script></body></html>
